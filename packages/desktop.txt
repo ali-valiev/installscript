@@ -1,0 +1,42 @@
+# Compositor and Hypr tools
+hyprland
+hyprlock
+hypridle
+hyprpolkitagent
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+qt5-wayland
+qt6-wayland
+# Login
+greetd
+greetd-tuigreet
+# Terminal (main)
+alacritty
+# Shell pieces
+waybar
+fuzzel
+mako
+libnotify
+swaybg
+grim
+slurp
+wl-clipboard
+cliphist
+brightnessctl
+playerctl
+# Audio
+pipewire
+pipewire-alsa
+pipewire-pulse
+pipewire-jack
+wireplumber
+pavucontrol
+# Bluetooth (menu: Super+B)
+bluez
+bluez-utils
+# Network applet
+network-manager-applet
+# Fonts
+noto-fonts
+noto-fonts-emoji
+ttf-martian-mono-nerd

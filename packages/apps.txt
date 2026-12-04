@@ -1,0 +1,46 @@
+# Apps (fixed set; Super+Return is alacritty, Super+E pcmanfm)
+pcmanfm
+gvfs
+firefox
+# Editors
+vim
+neovim
+# for the nvim config (Telescope, Treesitter, Mason)
+ripgrep
+fd
+unzip
+wget
+tree-sitter-cli
+# Monitoring
+htop
+# Media
+ffmpeg
+# Python
+python
+python-pip
+python-pipx
+# C/C++ (gcc and make come with base-devel)
+clang
+cmake
+ninja
+gdb
+# JavaScript: bun, and nvm for Node (an LTS Node is installed per user)
+bun
+nvm
+# Shell and containers (docker.socket is enabled, user is in the docker group)
+eza
+docker
+docker-compose
+docker-buildx
+# Virtual machines: virt-manager on QEMU/KVM (libvirt). Guests use libvirt's NAT network,
+# which works over Wi-Fi (a bridge does not). UEFI firmware and a TPM for Windows 11 guests.
+qemu-full
+libvirt
+virt-manager
+virt-viewer
+dnsmasq
+edk2-ovmf
+swtpm
+dmidecode
+# AI coding agents (Claude Code is installed per user, not in the repos)
+opencode

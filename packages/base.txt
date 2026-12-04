@@ -1,0 +1,22 @@
+# Core system
+base
+base-devel
+linux
+linux-firmware
+mkinitcpio
+sof-firmware
+btrfs-progs
+cryptsetup
+dosfstools
+limine
+efibootmgr
+networkmanager
+zram-generator
+snapper
+snap-pac
+sudo
+nano
+git
+curl
+man-db
+man-pages

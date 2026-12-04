@@ -1,0 +1,11 @@
+font=MartianMono Nerd Font 11
+background-color=#1d2021f2
+text-color=#d5c4a1
+border-color=#fbf1c7
+border-size=2
+border-radius=6
+padding=10
+default-timeout=5000
+
+[urgency=high]
+border-color=#fb4934

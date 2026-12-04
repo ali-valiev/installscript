@@ -1,0 +1,35 @@
+# Interactive bash: prompt and aliases (taken from the user's own ~/.bashrc).
+# ~/.bashrc sources this file; edit here.
+
+# Prompt: user@host in cyan, path in green, git branch in red, then $ on a new line
+PROMPT_COMMAND='PS1_CMD1=$(git branch 2>/dev/null | grep "*")'
+PS1='\n\[\033[0;36m\]\u\[\033[0m\]\[\033[0;36m\]@\[\033[0m\]\[\033[0;36m\]\h\[\033[0m\] \[\033[0;32m\]\w\[\033[0m\] \[\033[0;31m\]${PS1_CMD1}\[\033[0m\]\n\$ '
+
+alias grep='grep --color=auto'
+alias cc='clear'
+
+# exa is unmaintained; eza is its drop-in successor
+alias exa="eza"
+alias ls="eza"
+alias ll="eza -l"
+alias la="eza -la"
+alias v="nvim"
+
+alias inst="sudo pacman -S"
+alias rem="sudo pacman -Rns"
+alias update="sudo pacman -Syu"
+alias clean="pacman -Qtdq | sudo pacman -Rns -"
+
+alias ve="source .venv/bin/activate"
+
+alias bat="cat /sys/class/power_supply/BAT0/capacity"
+
+alias gbr="git branch"
+alias gch="git checkout"
+alias gcm="git commit"
+alias gpm="git push -u origin main"
+
+# Tools: Claude Code lives in ~/.local/bin, Node comes from nvm
+export PATH="$HOME/.local/bin:$PATH"
+export EDITOR=nvim VISUAL=nvim
+[ -r /usr/share/nvm/init-nvm.sh ] && source /usr/share/nvm/init-nvm.sh

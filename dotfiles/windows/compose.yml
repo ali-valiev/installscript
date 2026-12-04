@@ -1,0 +1,26 @@
+# Windows 11 in a container (https://github.com/dockur/windows), started from the launcher:
+# search "Windows". Login: Docker / admin. First start downloads and installs Windows (~8 GB).
+# Disk image: ~/.local/share/windows   Shared folder (Z: and "Shared" on the Windows desktop): ~/Shared
+services:
+  windows:
+    image: dockurr/windows
+    container_name: windows
+    environment:
+      VERSION: "11"
+      RAM_SIZE: "${WINDOWS_RAM:-6G}"
+      CPU_CORES: "${WINDOWS_CPUS:-4}"
+      DISK_SIZE: "64G"
+    devices:
+      - /dev/kvm
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    ports:                       # this machine only, not the network
+      - 127.0.0.1:8006:8006      # web viewer
+      - 127.0.0.1:3389:3389/tcp  # RDP
+      - 127.0.0.1:3389:3389/udp
+    volumes:
+      - ${HOME}/.local/share/windows:/storage
+      - ${HOME}/Shared:/shared
+    restart: "no"                # only runs when started from the launcher
+    stop_grace_period: 2m        # lets Windows shut down cleanly
