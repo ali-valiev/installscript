@@ -25,6 +25,7 @@ end
 hl.on("hyprland.start", function()
     hl.exec_cmd("waybar")
     hl.exec_cmd("mako")
+    hl.exec_cmd("python3 ~/.config/hypr/scripts/layoutnotify.py")   -- popup on Alt+Shift layout switch
     hl.exec_cmd("sh ~/.config/hypr/scripts/wallpaper.sh")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("nm-applet --indicator")
@@ -57,7 +58,7 @@ hl.config({
     misc = { disable_hyprland_logo = true, background_color = "rgb(" .. c.bg0 .. ")" },
 })
 
-hl.layer_rule({ match = { namespace = "waybar" }, blur = true })
+hl.layer_rule({ match = { namespace = "waybar" }, blur = true, ignore_alpha = 0.5 })   -- ignore_alpha: no blur left behind when the bar is hidden
 
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
@@ -72,7 +73,7 @@ run(mod .. " + A",         "sh ~/.config/hypr/scripts/volumemenu.sh")
 run(mod .. " + B",         "pkill -SIGUSR1 -x waybar")   -- hide/show the bar, as in dwm
 run(mod .. " + SHIFT + B", "sh ~/.config/hypr/scripts/wallpaper.sh")   -- new random wallpaper, as in dwm
 run(mod .. " + C",      "cliphist list | fuzzel --dmenu | cliphist decode | wl-copy")
-run("Print",            "grim -g \"$(slurp)\" - | wl-copy")
+run(mod .. " + SHIFT + S", "sh -c 'area=$(slurp) && grim -g \"$area\" -t ppm - | satty --filename - --copy-command wl-copy --early-exit'")
 hl.bind(mod .. " + Q",         hl.dsp.window.close())
 hl.bind(mod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + F",         hl.dsp.window.fullscreen())

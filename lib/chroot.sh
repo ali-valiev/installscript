@@ -69,6 +69,7 @@ sed -i "s/^terminal=.*/terminal=$TERMINAL -e/" "$HOME_DIR/.config/fuzzel/fuzzel.
 cp -r "$SRC" "$HOME_DIR/arch-setup"
 chown -R "$USERNAME:$USERNAME" "$HOME_DIR"
 
+echo "##STAGE apps"
 # Per-user apps: nvim config, Node via nvm, Claude Code, yay, Google Chrome (via yay). Needs network;
 # a failure here is reported but does not stop the install.
 bash "$SRC/lib/user-apps.sh" "$USERNAME" || true

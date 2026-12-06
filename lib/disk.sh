@@ -2,12 +2,12 @@ ESP_SIZE_GIB=2
 MIN_FREE_GIB=32
 
 free_space_check() {
-  [[ $(blkid -o value -s PTTYPE "$DISK") == gpt ]] || die "Free-space install needs a GPT disk."
+  [[ $(blkid -o value -s PTTYPE "$DISK") == gpt ]] || { bad "Free-space install needs a GPT disk."; return 1; }
   local s e ss gib
   s=$(sgdisk -F "$DISK"); e=$(sgdisk -E "$DISK"); ss=$(blockdev --getss "$DISK")
   gib=$(( (e - s + 1) * ss / 1024**3 ))
-  (( gib >= MIN_FREE_GIB )) || die "Largest free block is ${gib} GiB, need ${MIN_FREE_GIB}. Shrink Windows from inside Windows first."
-  echo "Largest free block: ${gib} GiB"
+  (( gib >= MIN_FREE_GIB )) || { bad "Largest free block is ${gib} GiB, need ${MIN_FREE_GIB}. Shrink Windows from inside Windows first."; return 1; }
+  printf '  %s%s%s Largest free block: %s GiB\n' "$C_OK" "$G_OK" "$C_R" "$gib"
 }
 
 part_path() { [[ $DISK =~ [0-9]$ ]] && echo "${DISK}p$1" || echo "$DISK$1"; }
@@ -39,18 +39,21 @@ partition_disk() {
 }
 
 disk_prepare() {
+  stage partition
   info "Partitioning $DISK"
   partition_disk
   wipefs -af "$ESP" "$ROOT_PART"
 
   ROOT_DEV=$ROOT_PART
   if (( ENCRYPT )); then
+    stage encrypt
     info "Encrypting $ROOT_PART"
     printf '%s' "$LUKS_PASS" | cryptsetup luksFormat --type luks2 --batch-mode --key-file - "$ROOT_PART"
     printf '%s' "$LUKS_PASS" | cryptsetup open --key-file - "$ROOT_PART" cryptroot
     ROOT_DEV=/dev/mapper/cryptroot
   fi
 
+  stage fs
   info "Creating filesystems"
   mkfs.fat -F32 -n ARCH_ESP "$ESP"
   mkfs.btrfs -f -L arch "$ROOT_DEV"

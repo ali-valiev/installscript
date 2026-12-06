@@ -1,4 +1,5 @@
 system_install() {
+  stage mirrors
   info "Ranking mirrors"
   rank_mirrors
 
@@ -11,8 +12,16 @@ system_install() {
   echo "HOOKS=(base systemd autodetect microcode modconf $kms keyboard sd-vconsole block $crypt filesystems fsck)" \
     > /mnt/etc/mkinitcpio.conf.d/arch-setup.conf
 
+  stage packages
   info "Installing packages"
-  pacstrap -K /mnt "${PKGS[@]}"
+  du -sb /mnt/var/cache/pacman/pkg 2>/dev/null | cut -f1 > "$UI_DIR/dl_base" || echo 0 > "$UI_DIR/dl_base"
+  local try
+  for try in 1 2 3; do       # a download that stalls (flaky Wi-Fi) is retried; finished files stay cached
+    if pacstrap -K /mnt "${PKGS[@]}"; then break; fi
+    (( try == 3 )) && return 1
+    info "A download failed, retrying ($try/3)"
+    sleep 3
+  done
   genfstab -U /mnt >> /mnt/etc/fstab
 }
 
@@ -43,6 +52,7 @@ windows_entry() {
 }
 
 install_bootloader() {
+  stage boot
   info "Installing Limine"
   install -Dm644 /mnt/usr/share/limine/BOOTX64.EFI /mnt/boot/EFI/limine/BOOTX64.EFI
   install -Dm644 /mnt/usr/share/limine/BOOTX64.EFI /mnt/boot/EFI/BOOT/BOOTX64.EFI
@@ -78,6 +88,7 @@ HOOK
 }
 
 system_configure() {
+  stage configure
   info "Configuring the system"
   network_persist
   rm -rf /mnt/opt/arch-setup
@@ -98,9 +109,24 @@ system_configure() {
 }
 
 finish() {
-  info "Done"
+  local mins todo=""
+  stage done
+  sleep 1.2
+  ui_live_stop
   install -m 600 "$LOG" /mnt/var/log/arch-setup.log || true
-  if yesno "Unmount and reboot now? (remove the USB stick)"; then
+  mins=$(( SECONDS / 60 ))
+  [[ -f /mnt/home/$USERNAME/INSTALL-TODO.txt ]] && todo=$(grep '^- ' "/mnt/home/$USERNAME/INSTALL-TODO.txt" | tr '\n' ' ')
+  screen 6 "Installed" "Arch Linux is ready. Took about ${mins} min."
+  box "User      $USERNAME@$HOST" "Disk      $DISK" "Log       /var/log/arch-setup.log (on the new system)"
+  printf '\n'
+  if [[ -n $todo ]]; then
+    warn "Some apps could not be installed (network?): $todo"
+    hint "Re-run later:  sudo bash ~/arch-setup/lib/user-apps.sh $USERNAME   (details in ~/INSTALL-TODO.txt)"
+    printf '\n'
+  fi
+  hint "Remove the USB stick when the screen goes dark."
+  printf '\n'
+  if [[ $(pick "What now?" "Reboot into the new system" "Stay in the live system") == Reboot* ]]; then
     umount -R /mnt
     (( ENCRYPT )) && cryptsetup close cryptroot
     reboot

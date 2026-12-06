@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Stage 1: run from the official Arch ISO, booted in UEFI mode.
 set -Eeuo pipefail
+export LC_ALL=C.UTF-8 LANG=C.UTF-8   # box and progress glyphs; the live ISO has no locale set
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG=/tmp/arch-setup.log
@@ -12,7 +13,9 @@ source "$ROOT_DIR/lib/wizard.sh"
 source "$ROOT_DIR/lib/disk.sh"
 source "$ROOT_DIR/lib/system.sh"
 
-trap 'echo "FAILED at ${BASH_SOURCE[0]}:$LINENO: $BASH_COMMAND (log: $LOG)" >&2' ERR
+trap 'ui_failed $? $LINENO "$BASH_COMMAND"' ERR
+trap ui_interrupted INT
+trap ui_cursor_on EXIT
 
 preflight() {
   [[ $EUID -eq 0 ]] || die "Run as root."
@@ -24,20 +27,18 @@ preflight() {
 
 main() {
   preflight
+  : > "$LOG"
   network_setup          # plain prompts: gum is not available yet
-  ui_bootstrap
+  ui_bootstrap           # installs gum
   detect_hardware
   wizard                 # every question is asked here
-  build_package_list
   verify_packages        # fails BEFORE the disk is touched
   confirm_plan
 
-  exec 3>&1 4>&2
-  exec > >(tee -a "$LOG") 2>&1
+  ui_live_start          # from here the screen is the progress view; output goes to the log
   disk_prepare
   system_install
   system_configure
-  exec >&3 2>&4       # gum needs the real terminal again
   finish
 }
 

@@ -1,9 +1,39 @@
 # arch-setup, stage 1
 
 Test in a UEFI virtual machine before real hardware. Back up anything you care about.
-Disable Secure Boot. Boot the latest Arch ISO, copy this folder over (USB stick or git), then:
+Disable Secure Boot. Boot the latest Arch ISO, get this folder onto it (see below), then:
 
     bash install.sh
+
+The installer clears the screen for each step, shows where you are, and has a review screen
+before anything is written. Esc asks whether to quit.
+
+## 1. Get online
+
+Ethernet works by itself. For Wi-Fi, the installer offers a numbered list of networks when it
+finds no internet; or connect first by hand with `iwctl` (it is on the ISO):
+
+    iwctl                                   # opens the iwd prompt
+    [iwd]# device list                      # find the name, usually wlan0
+    [iwd]# station wlan0 scan
+    [iwd]# station wlan0 get-networks
+    [iwd]# station wlan0 connect "Network name"     # asks for the password
+    [iwd]# exit
+
+One line instead: `iwctl --passphrase "password" station wlan0 connect "Network name"`.
+If `device list` shows the adapter as "off", run `rfkill unblock wifi` and
+`iwctl device wlan0 set-property Powered on`. Check with `ping -c1 archlinux.org`.
+Phone hotspot: same steps, the hotspot is just a network. A hidden network needs
+`station wlan0 connect-hidden "Network name"`.
+
+## 2. Get this folder onto the ISO
+
+- USB stick: `mount /dev/sdX1 /mnt` (then `cp -r /mnt/arch-setup ~` and `umount /mnt`).
+- git: `pacman -Sy git && git clone <url> arch-setup` (needs the network from step 1).
+- Test VM from this repo's setup: the project is shared read-only, so
+  `mkdir -p /root/src && mount -t 9p -o trans=virtio host /root/src && cp -r /root/src ~/arch-setup`.
+
+Then `cd ~/arch-setup && bash install.sh`.
 
 ## Layout
 - install.sh        entry point and step order
@@ -25,7 +55,7 @@ Layout is dwm-style master/stack; new windows go to the top of the stack.
     Super+B       hide/show bar              Super+Shift+B new random wallpaper
     Super+A       volume menu                Super+Shift+Q power menu (lock, poweroff, restart)
     Super+C       clipboard history          Super+Escape  lock
-    Print         area screenshot to clipboard
+    Super+Shift+S area screenshot, opens in Satty to annotate (Enter copies)
     Super+Shift+M exit Hyprland
 
 Closing the lid only turns the screen off; the laptop keeps running and online.

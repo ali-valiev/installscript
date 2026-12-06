@@ -8,9 +8,15 @@ neovim
 # for the nvim config (Telescope, Treesitter, Mason)
 ripgrep
 fd
-unzip
 wget
 tree-sitter-cli
+# Archives (tar, gzip, bzip2, xz come with base)
+zip
+unzip
+unrar
+7zip
+# Torrents
+qbittorrent
 # Monitoring
 htop
 # Media
@@ -24,6 +30,10 @@ clang
 cmake
 ninja
 gdb
+# Java (JDK; archlinux-java picks the default)
+jdk-openjdk
+# Automation
+ansible
 # JavaScript: bun, and nvm for Node (an LTS Node is installed per user)
 bun
 nvm

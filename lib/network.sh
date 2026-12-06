@@ -2,27 +2,61 @@ WIFI_SSID="" WIFI_PASS=""
 
 online() { curl -fsS --max-time 8 -o /dev/null https://archlinux.org; }
 
+# Numbered menu for use before gum exists. Sets MENU_N (1-based).
+menu_plain() {
+  local i=1 o n
+  for o in "$@"; do printf '    %s%d%s  %s\n' "$C_ACC" "$i" "$C_R" "$o"; i=$((i + 1)); done
+  printf '\n'
+  while true; do
+    read -rp "  Choose 1-$#: " n
+    if [[ $n =~ ^[0-9]+$ ]] && (( n >= 1 && n <= $# )); then MENU_N=$n; return 0; fi
+  done
+}
+
+# "name<TAB>security<TAB>signal" per visible network
+wifi_list() {
+  iwctl station "$1" get-networks 2>/dev/null | sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' \
+    | grep -E '[[:space:]](psk|open|8021x|wep)[[:space:]]' \
+    | sed -E 's/^[ >]+//; s/[[:space:]]+(psk|open|8021x|wep)[[:space:]]+(\**).*$/\t\1\t\2/'
+}
+
 wifi_connect() {
-  local dev
+  local dev nets=() opts=() name sec sig
   dev=$(iw dev | awk '$1=="Interface"{print $2; exit}')
-  [[ -n $dev ]] || die "No Wi-Fi device found. Plug in ethernet and retry."
+  if [[ -z $dev ]]; then bad "No Wi-Fi device found. Plug in an ethernet cable."; return 1; fi
   rfkill unblock wifi
-  iwctl station "$dev" scan || true
-  sleep 3
-  iwctl station "$dev" get-networks
-  read -rp "Network name (SSID): " WIFI_SSID
-  read -rsp "Wi-Fi password: " WIFI_PASS; echo
-  iwctl --passphrase "$WIFI_PASS" station "$dev" connect "$WIFI_SSID"
+  ui_run "Scanning for Wi-Fi networks" bash -c "iwctl station $dev scan; sleep 4" || true
+  while IFS=$'\t' read -r name sec sig; do
+    nets+=("$name"); opts+=("$(printf '%-32s %-5s %s' "$name" "$sec" "$sig")")
+  done < <(wifi_list "$dev")
+  printf '\n'
+  (( ${#nets[@]} )) || hint "No networks found."
+  menu_plain "${opts[@]}" "Type the name by hand (hidden network)" "Scan again"
+  if (( MENU_N == ${#nets[@]} + 2 )); then return 1; fi
+  if (( MENU_N == ${#nets[@]} + 1 )); then read -rp "  Network name (SSID): " WIFI_SSID
+  else WIFI_SSID=${nets[MENU_N - 1]}; fi
+  WIFI_PASS=""
+  read -rsp "  Password for $WIFI_SSID (empty = open network): " WIFI_PASS; printf '\n'
+  if [[ -n $WIFI_PASS ]]; then
+    ui_run "Connecting to $WIFI_SSID" iwctl --passphrase "$WIFI_PASS" station "$dev" connect "$WIFI_SSID"
+  else
+    ui_run "Connecting to $WIFI_SSID" iwctl station "$dev" connect "$WIFI_SSID"
+  fi
 }
 
 network_setup() {
-  echo "Checking network..."
-  until online; do
-    echo "Offline. Setting up Wi-Fi (Ctrl+C to quit)."
-    wifi_connect || echo "Connection failed."
-    sleep 5
+  screen 0 "Network" "The installer downloads everything it installs, so it needs internet."
+  until ui_run "Checking the internet connection" online; do
+    printf '\n'; bad "Offline."; printf '\n'
+    menu_plain "Connect to Wi-Fi" "Try again (for example after plugging in a cable)" "Quit"
+    case $MENU_N in
+      1) printf '\n'; wifi_connect || true; sleep 2 ;;
+      2) ;;
+      3) exit 0 ;;
+    esac
+    screen 0 "Network" "The installer downloads everything it installs, so it needs internet."
   done
-  echo "Online."
+  sleep 0.5
 }
 
 # Pick fast, reachable mirrors. reflector's own "--sort rate" downloads the
@@ -56,6 +90,6 @@ network_persist() {
   local f=/mnt/etc/NetworkManager/system-connections/installer-wifi.nmconnection
   install -d -m 755 "$(dirname "$f")"
   ( umask 077
-    printf '[connection]\nid=installer-wifi\ntype=wifi\n\n[wifi]\nssid=%s\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n' \
-      "${WIFI_SSID//\\/\\\\}" "${WIFI_PASS//\\/\\\\}" > "$f" )
+    printf '[connection]\nid=installer-wifi\ntype=wifi\n\n[wifi]\nssid=%s\n' "${WIFI_SSID//\\/\\\\}" > "$f"
+    [[ -n $WIFI_PASS ]] && printf '\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n' "${WIFI_PASS//\\/\\\\}" >> "$f" || true )
 }

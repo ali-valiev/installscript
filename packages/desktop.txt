@@ -20,6 +20,7 @@ libnotify
 swaybg
 grim
 slurp
+satty
 wl-clipboard
 cliphist
 brightnessctl
